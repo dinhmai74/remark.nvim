@@ -1,4 +1,5 @@
-local M = {}
+local remote = require("remark.exporters.remote")
+local M = { run = remote.run, repo_path = remote.repo_path }
 
 local escapes = { a = "\a", b = "\b", t = "\t", n = "\n", v = "\v", f = "\f", r = "\r" }
 
@@ -58,54 +59,6 @@ function M.parse_diff(text)
     end
   end
   return files
-end
-
-local function realpath(path)
-  return vim.uv.fs_realpath(path) or path
-end
-
-local function failed(err)
-  require("remark.ui").notify("github export failed: " .. tostring(err), vim.log.levels.ERROR)
-end
-
--- export runs in a coroutine so gh doesn't freeze the editor, errors end up here
-local function resume(co, ...)
-  local ok, err = coroutine.resume(co, ...)
-  if not ok then
-    failed(err)
-  end
-end
-
--- swapped out in tests, returns stdout or nil + error + stdout. Inside a
--- coroutine it yields until the command exits instead of blocking
-function M.run(cmd, stdin)
-  local co, main = coroutine.running()
-  local async = co and not main
-  local on_exit = async
-      and function(res)
-        vim.schedule(function()
-          resume(co, res)
-        end)
-      end
-    or nil
-  local ok, proc = pcall(vim.system, cmd, { text = true, stdin = stdin, timeout = 15000 }, on_exit)
-  if not ok then
-    return nil, tostring(proc)
-  end
-  local res = async and coroutine.yield() or proc:wait()
-  if res.code ~= 0 then
-    local err = vim.trim(res.stderr or "")
-    return nil, err ~= "" and err or ("exited w/ " .. res.code), res.stdout
-  end
-  return res.stdout
-end
-
--- comment paths are relative to cwd, github wants them relative to the repo root
-function M.repo_path(path, root)
-  if require("remark.locations").is_uri(path) then
-    return nil
-  end
-  return vim.fs.relpath(realpath(root), realpath(vim.fn.fnamemodify(path, ":p")))
 end
 
 -- the whole range has to sit inside one hunk
@@ -274,24 +227,6 @@ local function copy(pr, plan, request, warnings)
   end
 end
 
--- vim.ui.select that yields for pickers that answer later, the default one answers straight away
-local function select(items, opts)
-  local co = coroutine.running()
-  local answered, choice, waiting = false, nil, false
-  vim.ui.select(items, opts, function(c)
-    if waiting then
-      resume(co, c)
-    else
-      answered, choice = true, c
-    end
-  end)
-  if answered then
-    return choice
-  end
-  waiting = true
-  return coroutine.yield()
-end
-
 local function create(pr, plan, request)
   local ui = require("remark.ui")
   ui.notify(string.format("creating pending review for #%d...", pr.number))
@@ -337,7 +272,7 @@ end
 
 local function run(pr, plan, request, warnings)
   if #warnings > 0 then
-    local choice = select({ "Yes", "No" }, {
+    local choice = remote.select({ "Yes", "No" }, {
       prompt = table.concat(warnings, ", ") .. ". Create the review anyway?",
     })
     if choice ~= "Yes" then
@@ -358,7 +293,7 @@ function M.export(review)
     error("gh isn't installed, see https://cli.github.com", 0)
   end
   require("remark.ui").notify("fetching the pr from github...")
-  resume(coroutine.create(function()
+  remote.start("github", function()
     local pr = vim.json.decode(gh({ "pr", "view", "--json", "id,number,url,headRefOid" }))
     local root = M.run({ "git", "rev-parse", "--show-toplevel" })
     if not root then
@@ -369,7 +304,7 @@ function M.export(review)
 
     local plan = M.plan(review, { root = root, diff = M.parse_diff(diff) })
     modes[mode](pr, plan, M.request(pr, plan), check_drift(pr, root, plan))
-  end))
+  end)
 end
 
 return M

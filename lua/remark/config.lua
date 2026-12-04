@@ -17,6 +17,10 @@ M.defaults = {
     -- w/ mode = "run", open the pr's files tab in the browser to submit the review
     open = false,
   },
+  gitlab = {
+    mode = "copy",
+    open = false,
+  },
 }
 
 M.options = vim.deepcopy(M.defaults)
