@@ -45,6 +45,7 @@ require("remark").setup({
   signs = true,
   sign_text = "▎",
   virtual_text = false, -- the first line of each remark at the end of its code
+  persist = false, -- keep the review after quitting, one per project
   github = {
     mode = "copy", -- "run" creates the pending review w/o copy-pasting
     open = false, -- w/ "run", open the PR in the browser to submit the review
@@ -136,6 +137,6 @@ Set `github = { mode = "run" }` to create the review directly instead of copying
 | `:RemarkExport [name]` | Export w/ `clipboard`, `buffer`, `github`, `quickfix`, `loclist` or your own |
 | `:RemarkStart` / `:RemarkClear` | Start fresh or clear all comments, both ask first |
 
-Comments stick around after exporting, so you can keep going and export again.
+Comments stick around after exporting, so you can keep going and export again. Set `persist = true` to keep them after you quit Neovim too, one review per project, until you clear them.
 
 Clipboard or GitHub export not working? Run `:checkhealth remark`.

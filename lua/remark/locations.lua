@@ -153,12 +153,77 @@ function M.read_lines(comment)
   end
 end
 
+-- true when the saved lines sit at start in lines
+local function matches(lines, saved, start)
+  for i, line in ipairs(saved) do
+    if lines[start + i - 1] ~= line then
+      return false
+    end
+  end
+  return true
+end
+
+-- moves a saved remark to the nearest place its lines are now, the file may have
+-- changed since it was saved. stale when they're gone, it keeps its old line numbers
+local function anchor(comment, lines)
+  local saved = comment.lines
+  if not (comment.start_line and saved and #saved > 0) or comment.lines_deleted then
+    return
+  end
+  if lines then
+    for d = 0, #lines do
+      local above, below = comment.start_line - d, comment.start_line + d
+      if above < 1 and below > #lines then
+        break
+      end
+      local start = (above >= 1 and matches(lines, saved, above)) and above
+        or (matches(lines, saved, below) and below)
+      if start then
+        comment.start_line, comment.end_line = start, start + #saved - 1
+        comment.stale = nil
+        return
+      end
+    end
+  end
+  comment.stale = true
+end
+
+-- places remarks loaded from disk, reading each file once
+function M.restore(comments)
+  local buffers = {}
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if loaded(bufnr) then
+      buffers[vim.api.nvim_buf_get_name(bufnr)] = bufnr
+    end
+  end
+  local files = {}
+  for _, c in ipairs(comments) do
+    local bufnr = buffers[c.path]
+    if c.start_line and files[c.path] == nil then
+      if bufnr then
+        files[c.path] = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+      else
+        files[c.path] = vim.fn.filereadable(c.path) == 1 and vim.fn.readfile(c.path) or false
+      end
+    end
+    anchor(c, files[c.path] or nil)
+    M.attach(c, bufnr)
+  end
+end
+
 local group = vim.api.nvim_create_augroup("remark", { clear = true })
+
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  group = group,
+  callback = function()
+    require("remark.session").save()
+  end,
+})
 
 vim.api.nvim_create_autocmd("BufUnload", {
   group = group,
   callback = function(args)
-    for _, c in ipairs(require("remark.session").all()) do
+    for _, c in ipairs(require("remark.session").loaded()) do
       if c.bufnr == args.buf then
         M.refresh(c)
         forget(c)
@@ -170,7 +235,7 @@ vim.api.nvim_create_autocmd("BufUnload", {
 vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
   group = group,
   callback = function(args)
-    for _, c in ipairs(require("remark.session").all()) do
+    for _, c in ipairs(require("remark.session").loaded()) do
       if c.bufnr == args.buf and M.refresh(c) then
         M.draw(c)
       end
@@ -182,7 +247,7 @@ vim.api.nvim_create_autocmd("BufReadPost", {
   group = group,
   callback = function(args)
     local path = M.path(args.buf)
-    for _, c in ipairs(require("remark.session").all()) do
+    for _, c in ipairs(require("remark.session").loaded()) do
       if c.path == path and not c.mark then
         M.attach(c, args.buf)
       end

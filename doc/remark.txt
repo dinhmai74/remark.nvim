@@ -19,7 +19,14 @@ Review code however you like (diff plugins, plain buffers, anything), leave
 comments on lines, ranges or whole files, then copy them as a single
 document to paste into an AI assistant.
 
-Comments live in memory for the current Neovim instance. Source files are
+Comments live in memory for the current Neovim instance. With
+`persist = true` they are saved per project to `stdpath("data")/remark`, so a
+review is still there after you quit Neovim. A project is the git root, or the cwd
+outside a repo. The saved review is read when you next comment, list or
+export, and stays the review until you restart, even if you |:cd| into
+another project. If a file changed while Neovim was closed, each comment
+moves to the nearest place its lines are now. If the lines are gone, it
+stays where it was and exports note that the lines changed. Source files are
 never modified. Line numbers follow your edits via extmarks. If you delete
 the lines a comment is on, it's exported as a file-level comment that notes
 which lines were deleted. Undo brings the lines back.
@@ -40,6 +47,8 @@ Calling setup is optional. Defaults: >lua
       sign_text = "▎",
       -- show the first line of each remark at the end of its first line
       virtual_text = false,
+      -- save the review so it's still there after quitting
+      persist = false,
       github = {
         -- "copy" copies the gh command, "run" runs it, see |remark-github|
         mode = "copy",
@@ -61,10 +70,12 @@ Example mappings: >lua
 COMMANDS                                                     *remark-commands*
 
 :RemarkStart                                                    *:RemarkStart*
-    Start a new review. Asks before discarding existing comments.
+    Start a new review. Asks before discarding existing comments, which
+    also deletes the saved review if `persist` is on.
 
 :RemarkClear                                                    *:RemarkClear*
-    Clear all comments and end the review. Asks first.
+    Clear all comments and end the review. Asks first. With `persist` on, it
+    also deletes the saved review.
 
 :[range]RemarkComment[!]                                      *:RemarkComment*
     Comment on the current line, or on [range] / the visual selection.

@@ -1,12 +1,75 @@
+local store = require("remark.store")
+
 local M = {}
 
 local current = nil
+-- where the review is saved, set on first use so a later :cd keeps the same review
+local file = nil
+local loaded = false
+
+-- what goes to disk, the rest (bufnr, marks) only means something in this instance
+local SAVED = { "id", "path", "start_line", "end_line", "text", "created_at", "lines_deleted" }
 
 local function new_id()
   return string.format("%s-%04x", os.date("%Y%m%d-%H%M%S"), math.random(0, 0xffff))
 end
 
+local function load()
+  if loaded then
+    return
+  end
+  loaded = true
+  if not require("remark.config").options.persist then
+    return
+  end
+  file = store.file(store.root())
+  local saved, err = store.read(file)
+  if err then
+    -- don't save over a review we couldn't read
+    file = nil
+    return require("remark.ui").notify(err .. ", not saving remarks", vim.log.levels.ERROR)
+  end
+  if saved and #saved.comments > 0 then
+    current = saved
+    require("remark.locations").restore(current.comments)
+    require("remark.ui").notify(
+      string.format("restored %d remark(s) from last time", #current.comments)
+    )
+  end
+end
+
+-- the lines each remark was on, so it can find them again if the file changes before
+-- the next load. stale ones keep the lines they were made on
+local function saved_comment(c)
+  local locations = require("remark.locations")
+  locations.refresh(c)
+  if c.bufnr and not (c.lines_deleted or c.stale) then
+    c.lines = locations.read_lines(c)
+  end
+  local out = { lines = c.lines, stale = c.stale }
+  for _, key in ipairs(SAVED) do
+    out[key] = c[key]
+  end
+  return out
+end
+
+function M.save()
+  if not file then
+    return
+  end
+  if not current or #current.comments == 0 then
+    return store.remove(file)
+  end
+  store.write(file, {
+    id = current.id,
+    created_at = current.created_at,
+    next_id = current.next_id,
+    comments = vim.tbl_map(saved_comment, current.comments),
+  })
+end
+
 function M.start()
+  load()
   current = {
     id = new_id(),
     created_at = os.time(),
@@ -17,16 +80,19 @@ function M.start()
 end
 
 function M.clear()
+  load()
   current = nil
 end
 
 function M.current()
+  load()
   return current
 end
 
 -- starts a session if there isn't one
 -- second return is true when a new one was started
 function M.ensure()
+  load()
   if current then
     return current, false
   end
@@ -49,10 +115,7 @@ function M.add(fields)
 end
 
 function M.get(id)
-  if not current then
-    return nil
-  end
-  for _, c in ipairs(current.comments) do
+  for _, c in ipairs(M.all()) do
     if c.id == id then
       return c
     end
@@ -68,10 +131,7 @@ function M.update(id, text)
 end
 
 function M.remove(id)
-  if not current then
-    return nil
-  end
-  for i, c in ipairs(current.comments) do
+  for i, c in ipairs(M.all()) do
     if c.id == id then
       return table.remove(current.comments, i)
     end
@@ -79,6 +139,12 @@ function M.remove(id)
 end
 
 function M.all()
+  load()
+  return current and current.comments or {}
+end
+
+-- the comments already loaded, for autocmds that shouldn't read the saved review
+function M.loaded()
   return current and current.comments or {}
 end
 

@@ -9,6 +9,8 @@ M.defaults = {
   sign_text = "▎",
   -- show the remark's first line at the end of its first code line
   virtual_text = false,
+  -- save the review to stdpath("data") so it's still there after quitting
+  persist = false,
   github = {
     -- "copy" copies the gh command, "run" runs it to create the pending review
     mode = "copy",

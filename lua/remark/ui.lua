@@ -35,6 +35,7 @@ end
 
 local function update(c, text)
   locations.draw(session.update(c.id, text))
+  session.save()
 end
 
 local function edit_text(c)
@@ -86,6 +87,7 @@ function M.comment(opts)
     loc.text = text
     created = session.add(loc)
     locations.attach(created, bufnr)
+    session.save()
   end)
 end
 
@@ -94,6 +96,7 @@ local function discard_all()
     locations.detach(c)
   end
   session.clear()
+  session.save()
 end
 
 -- runs fn straight away when there's nothing to lose, otherwise asks first
@@ -145,6 +148,14 @@ local function deleted_note(c)
   return string.format("Lines %d-%d were deleted.", c.start_line, c.end_line)
 end
 
+-- the file changed while neovim was closed and the lines weren't found again
+local function stale_note(c)
+  if c.start_line == c.end_line then
+    return string.format("Line %d changed since this remark was made.", c.start_line)
+  end
+  return string.format("Lines %d-%d changed since this remark was made.", c.start_line, c.end_line)
+end
+
 -- plain copy of the session for exporters, w/o bufnr/mark internals
 function M.review()
   local s = session.current()
@@ -156,7 +167,9 @@ function M.review()
       path = locations.display(c.path),
       start_line = not deleted and c.start_line or nil,
       end_line = not deleted and c.end_line or nil,
-      text = deleted and (deleted_note(c) .. "\n" .. c.text) or c.text,
+      text = deleted and (deleted_note(c) .. "\n" .. c.text)
+        or c.stale and (stale_note(c) .. "\n" .. c.text)
+        or c.text,
       code = not deleted and locations.read_lines(c) or nil,
       created_at = c.created_at,
     })
@@ -226,6 +239,7 @@ function M.delete()
   pick("Delete remark", function(c)
     locations.detach(c)
     session.remove(c.id)
+    session.save()
     notify("deleted remark on " .. locations.label(c))
   end, true)
 end

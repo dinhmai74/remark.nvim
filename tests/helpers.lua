@@ -100,8 +100,8 @@ function M.pick(...)
   end
 end
 
--- fresh modules, buffers and a temp cwd for each test
-function M.reset()
+-- like quitting and reopening neovim: fresh modules and buffers, same cwd and saved data
+function M.restart()
   vim.cmd("silent! %bwipeout!")
   for name in pairs(package.loaded) do
     if name:match("^remark") then
@@ -112,11 +112,6 @@ function M.reset()
   M.last_select, M.last_float = nil, nil
   answers, answered = {}, 0
   M.clipboard = {}
-  -- keeps files remark writes to stdpath("cache") out of the real one
-  vim.env.XDG_CACHE_HOME = vim.fn.tempname()
-  local dir = vim.fn.tempname()
-  vim.fn.mkdir(dir, "p")
-  vim.cmd.cd(dir)
   vim.g.loaded_remark = nil
   vim.cmd.runtime("plugin/remark.lua")
   -- records what each float opened w/ (title, text)
@@ -126,6 +121,23 @@ function M.reset()
     M.last_float = opts
     open(opts)
   end
+end
+
+-- quits like :qa would, then starts again
+function M.quit()
+  vim.api.nvim_exec_autocmds("VimLeavePre", {})
+  M.restart()
+end
+
+-- fresh modules, buffers, a temp cwd and no saved reviews for each test
+function M.reset()
+  -- keeps files remark writes to stdpath("cache") and stdpath("data") out of the real ones
+  vim.env.XDG_CACHE_HOME = vim.fn.tempname()
+  vim.env.XDG_DATA_HOME = vim.fn.tempname()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.cmd.cd(dir)
+  M.restart()
 end
 
 function M.write(path, lines)
