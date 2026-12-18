@@ -140,3 +140,9 @@ Set `github = { mode = "run" }` to create the review directly instead of copying
 Comments stick around after exporting, so you can keep going and export again. Set `persist = true` to keep them after you quit Neovim too, one review per project, until you clear them. If you comment on another git branch, it asks first if you want to start a new review.
 
 Clipboard or GitHub export not working? Run `:checkhealth remark`.
+
+## Recipes
+
+Exporters and setups shared by users. Add your own in [Discussions](https://github.com/smnatale/remark.nvim/discussions), see `:h remark-exporters`.
+
+- [Bitbucket exporter](https://github.com/smnatale/remark.nvim/discussions/48) w/ [bitbucket-cli](https://github.com/avivsinai/bitbucket-cli)
