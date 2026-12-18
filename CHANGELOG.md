@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0](https://github.com/smnatale/remark.nvim/compare/v1.4.0...v1.5.0) (2026-12-18)
+
+
+### Features
+
+* [#11](https://github.com/smnatale/remark.nvim/issues/11) keep reviews between sessions ([#51](https://github.com/smnatale/remark.nvim/issues/51)) ([02bf692](https://github.com/smnatale/remark.nvim/commit/02bf69212ba775492b29d4ef3a8ef027d5233899))
+* [#52](https://github.com/smnatale/remark.nvim/issues/52) ask to start a new review on another branch ([#55](https://github.com/smnatale/remark.nvim/issues/55)) ([884cd4c](https://github.com/smnatale/remark.nvim/commit/884cd4c6fb6159fe1cad1cd26d14927e87330828))
+
 ## [1.4.0](https://github.com/smnatale/remark.nvim/compare/v1.3.1...v1.4.0) (2026-12-07)
 
 
