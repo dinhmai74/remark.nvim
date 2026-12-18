@@ -3,7 +3,8 @@ local store = require("remark.store")
 local M = {}
 
 local current = nil
--- where the review is saved, set on first use so a later :cd keeps the same review
+-- the project and where its review is saved, set on first use so a later :cd keeps the same review
+local root = nil
 local file = nil
 local loaded = false
 
@@ -22,7 +23,8 @@ local function load()
   if not require("remark.config").options.persist then
     return
   end
-  file = store.file(store.root())
+  root = store.root()
+  file = store.file(root)
   local saved, err = store.read(file)
   if err then
     -- don't save over a review we couldn't read
@@ -63,6 +65,7 @@ function M.save()
   store.write(file, {
     id = current.id,
     created_at = current.created_at,
+    branch = current.branch,
     next_id = current.next_id,
     comments = vim.tbl_map(saved_comment, current.comments),
   })
@@ -73,6 +76,8 @@ function M.start()
   current = {
     id = new_id(),
     created_at = os.time(),
+    -- only saved reviews ask about branches
+    branch = root and store.branch(root),
     comments = {},
     next_id = 1,
   }
@@ -87,6 +92,18 @@ end
 function M.current()
   load()
   return current
+end
+
+-- the branch you're on when the review has remarks from another one
+function M.other_branch()
+  load()
+  if not (root and current and current.branch and #current.comments > 0) then
+    return nil
+  end
+  local branch = store.branch(root)
+  if branch and branch ~= current.branch then
+    return branch
+  end
 end
 
 -- starts a session if there isn't one

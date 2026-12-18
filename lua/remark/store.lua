@@ -9,6 +9,18 @@ function M.root()
   return vim.fs.root(cwd, ".git") or cwd
 end
 
+-- nil outside a repo, on a detached HEAD or without git
+function M.branch(root)
+  local ok, result = pcall(function()
+    return vim.system({ "git", "branch", "--show-current" }, { cwd = root, text = true }):wait()
+  end)
+  if not ok or result.code ~= 0 then
+    return nil
+  end
+  local branch = vim.trim(result.stdout)
+  return branch ~= "" and branch or nil
+end
+
 function M.file(root)
   local name = vim.fn.sha256(root) .. ".json"
   return vim.fs.joinpath(vim.fn.stdpath("data"), "remark", name)

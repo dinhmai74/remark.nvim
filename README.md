@@ -137,6 +137,6 @@ Set `github = { mode = "run" }` to create the review directly instead of copying
 | `:RemarkExport [name]` | Export w/ `clipboard`, `buffer`, `github`, `quickfix`, `loclist` or your own |
 | `:RemarkStart` / `:RemarkClear` | Start fresh or clear all comments, both ask first |
 
-Comments stick around after exporting, so you can keep going and export again. Set `persist = true` to keep them after you quit Neovim too, one review per project, until you clear them.
+Comments stick around after exporting, so you can keep going and export again. Set `persist = true` to keep them after you quit Neovim too, one review per project, until you clear them. If you comment on another git branch, it asks first if you want to start a new review.
 
 Clipboard or GitHub export not working? Run `:checkhealth remark`.

@@ -58,18 +58,15 @@ local function same_location(loc)
   end
 end
 
-function M.comment(opts)
-  local bufnr = vim.api.nvim_get_current_buf()
-  local loc, err
-  if opts.file then
-    loc, err = locations.capture(bufnr)
-  else
-    loc, err = locations.capture(bufnr, opts.line1, opts.line2)
+local function discard_all()
+  for _, c in ipairs(session.all()) do
+    locations.detach(c)
   end
-  if not loc then
-    return notify("can't comment here, " .. err, vim.log.levels.WARN)
-  end
+  session.clear()
+  session.save()
+end
 
+local function add_comment(loc, bufnr)
   local existing = same_location(loc)
   if existing then
     return edit_text(existing)
@@ -91,12 +88,44 @@ function M.comment(opts)
   end)
 end
 
-local function discard_all()
-  for _, c in ipairs(session.all()) do
-    locations.detach(c)
+function M.comment(opts)
+  local bufnr = vim.api.nvim_get_current_buf()
+  local loc, err
+  if opts.file then
+    loc, err = locations.capture(bufnr)
+  else
+    loc, err = locations.capture(bufnr, opts.line1, opts.line2)
   end
-  session.clear()
-  session.save()
+  if not loc then
+    return notify("can't comment here, " .. err, vim.log.levels.WARN)
+  end
+
+  local branch = session.other_branch()
+  if not branch then
+    return add_comment(loc, bufnr)
+  end
+  local s = session.current()
+  vim.ui.select({ "Yes", "No" }, {
+    prompt = string.format(
+      "On %s now, discard %d remark(s) from %s and start a new review?",
+      branch,
+      #s.comments,
+      s.branch
+    ),
+  }, function(choice)
+    -- cancelling comments nowhere, so it asks again next time
+    if choice == "Yes" then
+      discard_all()
+      session.start()
+      notify("started a new review")
+    elseif choice == "No" then
+      s.branch = branch
+      session.save()
+    else
+      return
+    end
+    add_comment(loc, bufnr)
+  end)
 end
 
 -- runs fn straight away when there's nothing to lose, otherwise asks first

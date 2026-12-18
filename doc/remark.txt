@@ -24,7 +24,10 @@ Comments live in memory for the current Neovim instance. With
 review is still there after you quit Neovim. A project is the git root, or the cwd
 outside a repo. The saved review is read when you next comment, list or
 export, and stays the review until you restart, even if you |:cd| into
-another project. If a file changed while Neovim was closed, each comment
+another project. In a git repo the review records its branch. The first
+time you comment on another branch, it asks if you want to discard the
+review and start a new one. Answer No to keep adding to it. Listing and
+exporting never ask. If a file changed while Neovim was closed, each comment
 moves to the nearest place its lines are now. If the lines are gone, it
 stays where it was and exports note that the lines changed. Source files are
 never modified. Line numbers follow your edits via extmarks. If you delete
