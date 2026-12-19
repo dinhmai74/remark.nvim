@@ -19,13 +19,13 @@ local function command(name, fn, opts)
   )
 end
 
-command("RemarkStart", function()
-  require("remark").start()
-end)
+command("RemarkStart", function(args)
+  require("remark").start({ force = args.bang })
+end, { bang = true })
 
-command("RemarkClear", function()
-  require("remark").clear()
-end)
+command("RemarkClear", function(args)
+  require("remark").clear({ force = args.bang })
+end, { bang = true })
 
 command("RemarkComment", function(args)
   if args.bang then

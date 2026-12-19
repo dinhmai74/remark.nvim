@@ -128,10 +128,10 @@ function M.comment(opts)
   end)
 end
 
--- runs fn straight away when there's nothing to lose, otherwise asks first
-local function confirm_discard(question, fn)
+-- runs fn straight away when there's nothing to lose or opts.force is set, otherwise asks first
+local function confirm_discard(question, opts, fn)
   local count = #session.all()
-  if count == 0 then
+  if count == 0 or (opts and opts.force) then
     return fn()
   end
   vim.ui.select({ "Yes", "No" }, {
@@ -143,19 +143,21 @@ local function confirm_discard(question, fn)
   end)
 end
 
-function M.start()
-  confirm_discard("start a new review", function()
+-- opts: { force = true } starts without asking
+function M.start(opts)
+  confirm_discard("start a new review", opts, function()
     discard_all()
     session.start()
     notify("started a new review")
   end)
 end
 
-function M.clear()
+-- opts: { force = true } clears without asking
+function M.clear(opts)
   if #session.all() == 0 then
     return notify("no remarks to clear")
   end
-  confirm_discard("clear the review", function()
+  confirm_discard("clear the review", opts, function()
     discard_all()
     notify("cleared remarks")
   end)

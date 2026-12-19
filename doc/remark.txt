@@ -72,13 +72,13 @@ Example mappings: >lua
 ==============================================================================
 COMMANDS                                                     *remark-commands*
 
-:RemarkStart                                                    *:RemarkStart*
-    Start a new review. Asks before discarding existing comments, which
-    also deletes the saved review if `persist` is on.
+:RemarkStart[!]                                                 *:RemarkStart*
+    Start a new review. Asks before discarding existing comments, unless [!]
+    is given. Discarding also deletes the saved review if `persist` is on.
 
-:RemarkClear                                                    *:RemarkClear*
-    Clear all comments and end the review. Asks first. With `persist` on, it
-    also deletes the saved review.
+:RemarkClear[!]                                                 *:RemarkClear*
+    Clear all comments and end the review. Asks first, unless [!] is given.
+    With `persist` on, it also deletes the saved review.
 
 :[range]RemarkComment[!]                                      *:RemarkComment*
     Comment on the current line, or on [range] / the visual selection.
@@ -201,6 +201,12 @@ LUA API                                                           *remark-api*
 remark.setup({opts})                                          *remark.setup()*
     See |remark-setup|.
 
+remark.start({opts})                                          *remark.start()*
+    `{ force = true }` starts without asking, like |:RemarkStart|!.
+
+remark.clear({opts})                                          *remark.clear()*
+    `{ force = true }` clears without asking, like |:RemarkClear|!.
+
 remark.comment({opts})                                      *remark.comment()*
     `{ line1 = 2, line2 = 4 }` for lines or `{ file = true }` for the file.
 
@@ -214,8 +220,7 @@ remark.register_exporter({name}, {fn})            *remark.register_exporter()*
       vim.fn.writefile(text.format(review.comments), "review.md")
     end)
 <
-    remark.start(), remark.clear(), remark.list(), remark.edit(),
-    remark.delete(), remark.done() and remark.view() match the commands
-    above.
+    remark.list(), remark.edit(), remark.delete(), remark.done() and
+    remark.view() match the commands above.
 
  vim:tw=78:ts=8:ft=help:norl:

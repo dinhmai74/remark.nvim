@@ -122,6 +122,16 @@ test("clear and start delete the saved review", function()
   eq(saved_files(), {})
 end)
 
+test("clear! and start! delete the saved review", function()
+  review()
+  vim.cmd("RemarkClear!")
+  eq(saved_files(), {})
+
+  review()
+  vim.cmd("RemarkStart!")
+  eq(saved_files(), {})
+end)
+
 test("deleting the last remark deletes the saved review", function()
   review()
   h.edit("a.lua", { "one", "two", "three", "four" })

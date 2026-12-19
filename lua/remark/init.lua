@@ -4,12 +4,14 @@ function M.setup(opts)
   require("remark.config").setup(opts)
 end
 
-function M.start()
-  require("remark.ui").start()
+-- opts: { force = true } starts without asking
+function M.start(opts)
+  require("remark.ui").start(opts)
 end
 
-function M.clear()
-  require("remark.ui").clear()
+-- opts: { force = true } clears without asking
+function M.clear(opts)
+  require("remark.ui").clear(opts)
 end
 
 -- opts: { line1, line2 } for lines, or { file = true } for the whole file
