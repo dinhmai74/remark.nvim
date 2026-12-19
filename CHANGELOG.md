@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/smnatale/remark.nvim/compare/v1.5.0...v1.6.0) (2026-12-19)
+
+
+### Features
+
+* allow RemarkClear to skip the question ([#49](https://github.com/smnatale/remark.nvim/issues/49)) ([147ad1e](https://github.com/smnatale/remark.nvim/commit/147ad1eac79f482d704568a94609a2e1712379b0))
+
 ## [1.5.0](https://github.com/smnatale/remark.nvim/compare/v1.4.0...v1.5.0) (2026-12-18)
 
 
